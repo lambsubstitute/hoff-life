@@ -53,18 +53,78 @@ export function sfx(name, e = {}) {
   }
 }
 
-// A cheesy synth loop under the menus and most games: bass and an arpeggio, made up here.
-let loopTimer = null, step = 0;
-const PROG = [[0, 4, 7], [5, 9, 12], [3, 7, 10], [7, 11, 14]];   // semitone offsets from A
-export function music(play, tempo = 112) {
-  clearInterval(loopTimer); loopTimer = null; step = 0;
-  if (!play) return;
-  const sixteenth = 60 / tempo / 4 * 1000;
-  loopTimer = setInterval(() => {
-    if (!ac || !on || document.hidden) return;
-    const chord = PROG[Math.floor(step / 16) % PROG.length], base = 110;
-    if (step % 4 === 0) tone(base * 2 ** (chord[0] / 12) / 2, 0.22, 0.12, 'triangle');
-    if (step % 2 === 0) tone(base * 4 * 2 ** (chord[(step / 2) % 3] / 12), 0.09, 0.035, 'square');
-    step++;
-  }, sixteenth);
+// ---------- music ----------
+// A tiny step sequencer. Every tune here is written for this game: nothing is copied from a real song or theme.
+// A song is bars of 16 steps. Notes are names like 'D4'; [step, note, length in steps].
+const NOTE = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
+export const freq = n => { const m = /^([A-G][#b]?)(\d)$/.exec(n); return 440 * 2 ** ((NOTE[m[1]] + 12 * (+m[2] + 1) - 69) / 12); };
+
+// "Chase", for Knight Ridiculous: an 80s TV car-chase feel in D minor. Galloping bass, square-wave lead,
+// noise drums and a scanner whoosh every two bars.
+const CHASE = {
+  bpm: 132,
+  chords: ['D2', 'Bb1', 'C2', 'A1', 'D2', 'Bb1', 'C2', 'A1'],
+  lead: [
+    [[0, 'A4', 4], [4, 'F4', 2], [6, 'G4', 2], [8, 'A4', 6], [14, 'C5', 2]],
+    [[0, 'D5', 6], [6, 'C5', 2], [8, 'Bb4', 4], [12, 'A4', 4]],
+    [[0, 'G4', 4], [4, 'E4', 2], [6, 'F4', 2], [8, 'G4', 4], [12, 'C5', 4]],
+    [[0, 'E5', 8], [8, 'C#5', 4], [12, 'A4', 4]],
+    [[0, 'F5', 2], [2, 'E5', 2], [4, 'D5', 4], [8, 'A4', 4], [12, 'D5', 4]],
+    [[0, 'F5', 6], [6, 'D5', 2], [8, 'Bb4', 8]],
+    [[0, 'E5', 2], [2, 'F5', 2], [4, 'G5', 4], [8, 'E5', 4], [12, 'C5', 4]],
+    [[0, 'A5', 4], [4, 'G5', 2], [6, 'E5', 2], [8, 'C#5', 8]],
+  ],
+  bass: 'gallop', kick: [0, 6, 8], snare: [4, 12], hat: [2, 6, 10, 14], whoosh: true,
+};
+// "Lounge", for the menus: the old cheesy loop, slowed down.
+const LOUNGE = {
+  bpm: 104,
+  chords: ['A1', 'D2', 'C2', 'E2'],
+  lead: null, arp: true, bass: 'walk', kick: [0, 8], snare: [], hat: [4, 12],
+};
+const SONGS = { chase: CHASE, menu: LOUNGE };
+
+let song = null, songName = null, timer = null, nextT = 0, stepN = 0;
+function voice(f, when, d, vol, type) {
+  const o = ac.createOscillator(), v = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, when);
+  v.gain.setValueAtTime(0.0001, when); v.gain.linearRampToValueAtTime(vol, when + 0.008);
+  v.gain.setValueAtTime(vol, when + Math.max(0.01, d - 0.03)); v.gain.exponentialRampToValueAtTime(0.0001, when + d);
+  o.connect(v).connect(master); o.start(when); o.stop(when + d + 0.02);
+}
+function hiss(when, d, vol, f, q = 1, sweep = 0) {
+  const len = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), data = b.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (sweep ? Math.sin(Math.PI * i / len) : 1 - i / len);
+  const src = ac.createBufferSource(), fl = ac.createBiquadFilter(), v = ac.createGain();
+  src.buffer = b; fl.type = 'bandpass'; fl.Q.value = q; fl.frequency.setValueAtTime(f, when);
+  if (sweep) fl.frequency.exponentialRampToValueAtTime(f * sweep, when + d);
+  v.gain.value = vol; src.connect(fl).connect(v).connect(master); src.start(when);
+}
+function playStep(sg, n, when, st) {
+  const bar = Math.floor(n / 16), i = n % 16, root = freq(sg.chords[bar % sg.chords.length]);
+  // Bass.
+  if (sg.bass === 'gallop') { const pat = [1, 1, 2, 1, 1, 2, 1, 2, 1, 1, 2, 1, 1, 2, 2, 1]; voice(root * pat[i], when, st * 0.9, 0.16, 'triangle'); }
+  else if (sg.bass === 'walk' && i % 4 === 0) voice(root * [1, 1.5, 2, 1.5][i / 4], when, st * 3.5, 0.13, 'triangle');
+  // Lead, or an arpeggio when there is no tune.
+  if (sg.lead) for (const [at, note, len] of sg.lead[bar % sg.lead.length]) if (at === i) { voice(freq(note), when, st * len * 0.95, 0.07, 'square'); voice(freq(note) * 2.003, when, st * len * 0.9, 0.015, 'square'); }
+  if (sg.arp && i % 2 === 0) voice(root * 4 * [1, 1.26, 1.5, 2][(i / 2) % 4], when, st * 1.6, 0.03, 'square');
+  // Drums.
+  if (sg.kick.includes(i)) { const o = ac.createOscillator(), v = ac.createGain(); o.frequency.setValueAtTime(150, when); o.frequency.exponentialRampToValueAtTime(40, when + 0.12); v.gain.setValueAtTime(0.4, when); v.gain.exponentialRampToValueAtTime(0.0001, when + 0.14); o.connect(v).connect(master); o.start(when); o.stop(when + 0.16); }
+  if (sg.snare.includes(i)) hiss(when, 0.12, 0.22, 1800, 0.7);
+  if (sg.hat.includes(i)) hiss(when, 0.04, 0.08, 7000, 1.5);
+  if (sg.whoosh && i === 0 && bar % 2 === 1) hiss(when, st * 8, 0.07, 500, 4, 6);   // the scanner sweeping across
+}
+
+/** Start a song by name ('menu', 'chase'), or stop with null. Notes are booked a little ahead so timing stays tight. */
+export function music(name) {
+  if (name === songName && timer) return;
+  clearInterval(timer); timer = null; song = SONGS[name] ?? null; songName = song ? name : null;
+  if (!song) return;
+  stepN = 0; nextT = 0;
+  timer = setInterval(() => {
+    if (!ac || !on || document.hidden) { nextT = 0; return; }
+    const st = 60 / song.bpm / 4;
+    if (nextT < ac.currentTime) nextT = ac.currentTime + 0.05;
+    while (nextT < ac.currentTime + 0.12) { playStep(song, stepN++, nextT, st); nextT += st; }
+  }, 25);
 }

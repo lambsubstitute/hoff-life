@@ -35,7 +35,7 @@ function show(html, handlers = {}) {
 function hide() { $('screen').hidden = true; }
 
 function title() {
-  mode = 'title'; $('hud').hidden = true; hideSay(); music(true);
+  mode = 'title'; $('hud').hidden = true; hideSay(); music('menu');
   show(`<h1>DON'T<br>HASSLE<br><span class="gold">THE HOFF</span></h1>
     <p><b>Six games from the life and work of David Hasselhoff.</b> Some of it even happened.</p>
     <button class="btn" id="go">Play</button><button class="btn alt" id="snd"></button>
@@ -45,7 +45,7 @@ function title() {
 }
 
 function menu() {
-  mode = 'menu'; $('hud').hidden = true; hideSay(); music(true);
+  mode = 'menu'; $('hud').hidden = true; hideSay(); music('menu');
   const gold = allGold(save, GAMES);
   const golds = GAMES.filter(x => save.medals[x.id] === 'Gold').length;
   show(`<h2>Pick a Hoff</h2>
@@ -74,7 +74,7 @@ function brief(x) {
 }
 
 function start(x) {
-  unlock(); hide(); music(x.id !== 'wall', x.id === 'car' ? 140 : 112);
+  unlock(); hide(); music(x.id === 'car' ? 'chase' : x.id === 'wall' ? null : 'menu');
   game = x; s = x.create(rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
   mode = 'play'; failShown = false; acc = 0; sayT = 0; nextSay = 3 + Math.random() * 2;
   inp.down = false; inp.tap = false; inp.hop = null; $('hud').hidden = false; hideSay();
@@ -105,7 +105,7 @@ function padKeys() {
 }
 
 function fail() {
-  failShown = true; mode = 'fail'; music(false); sfx('fail');
+  failShown = true; mode = 'fail'; music(null); sfx('fail');
   const x = game, score = s.score, medal = medalFor(score, x.medals), q = qualifies(save.tables[x.id], score);
   const before = save.medals[x.id];
   const line = s.won ? pick(LINES[x.id].win) : pick([...LINES[x.id].fail, ...LINES[x.id].fail, ...HOFF_FAIL]);
@@ -153,7 +153,7 @@ async function share(t) {
 }
 
 function award() {
-  mode = 'award'; save.awardSeen = true; store(); music(true); sfx('medal');
+  mode = 'award'; save.awardSeen = true; store(); music('menu'); sfx('medal');
   show(`<div class="trophy">\u{1F3C6}</div><h2>${esc(AWARD.title)}</h2><p>${esc(AWARD.text)}</p><p class="gold">${esc(AWARD.from)}</p>
     <p class="dim small">${esc(SIGN)}</p><button class="btn" id="menu">Menu</button>`, { menu });
 }
