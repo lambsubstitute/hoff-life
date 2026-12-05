@@ -5,7 +5,11 @@ export const TABLE_SIZE = 5;
 export const MEDALS = ['Bronze', 'Silver', 'Gold'];
 export const MEDAL_ICON = { Bronze: '\u{1F949}', Silver: '\u{1F948}', Gold: '\u{1F947}' };
 
-export const W = 800, H = 800;   // every game's world is 800 x 800, scaled to fit the screen
+export const W = 800, H = 800;   // every game is laid out in an 800 x 800 square
+/** What is on screen, in world units. The page stretches it past the square to fill the screen; tests use the bare square. */
+export const VIEW = { x: 0, y: 0, w: W, h: H, top: 20 };
+/** Left and right edges for HUD text: the square's corners, pulled in when the screen crops the square. */
+export const edges = v => ({ L: Math.max(30, v.x + 20), R: Math.min(770, v.x + v.w - 20), T: v.top, B: v.y + v.h });
 
 export function rng(seed = 1) {
   let s = seed >>> 0 || 1;

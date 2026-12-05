@@ -20,6 +20,8 @@ const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } c
 setSound(save.sound);
 
 let mode = 'title', game = null, s = null, acc = 0, last = 0, sayT = 0, nextSay = 4, failShown = false, scale = 1, ox = 0, oy = 0, dpr = 1;
+// The part of the world on screen. Games are laid out in an 800 x 800 square; the view stretches past it to fill the screen.
+let view = { x: 0, y: 0, w: W, h: H, top: 20 };
 const inp = { down: false, x: 400, y: 400, tap: false, kx: 0, ky: 0 };
 const keys = new Set();
 
@@ -163,7 +165,7 @@ function frame(now) {
     while (acc >= DT) {
       inp.kx = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0);
       inp.ky = (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0);
-      game.step(s, DT, inp); inp.tap = false; acc -= DT;
+      s.view = view; game.step(s, DT, inp); inp.tap = false; acc -= DT;
       if (mode === 'play') handle(s.ev);
     }
     if (mode === 'play') {
@@ -172,7 +174,7 @@ function frame(now) {
       if ((nextSay -= dt) <= 0) { chatter(); nextSay = 5 + Math.random() * 4; }
       if (s.over && s.dead > 1.6 && !failShown) { hideSay(); $('hud').hidden = true; fail(); }
     }
-    drawWorld(game.bg, () => game.draw(g, s));
+    drawWorld(game.bg, () => game.draw(g, s, view));
   } else drawWorld('#150a2a', () => drawTitleScene(now / 1000));
   requestAnimationFrame(frame);
 }
@@ -181,19 +183,23 @@ function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
   const w = innerWidth, h = innerHeight;
   if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-  const top = mode === 'play' ? 54 : 0, bottom = 0;
-  scale = Math.min(w / W, (h - top - bottom) / H);
-  ox = (w - W * scale) / 2; oy = top + (h - top - bottom - H * scale) / 2;
-  if (mode === 'title') oy = 0;   // keep the Hoff's face above the title card on tall phones
+  // Fit the part of the square each game needs (minW wide, all 800 tall), then show as much world around it as the screen has room for.
+  const playing = (mode === 'play' || mode === 'fail') && game;
+  const minW = playing ? game.minW ?? W : W, align = playing ? game.align ?? 'center' : 'top';
+  scale = Math.min(w / minW, h / H);
+  const vw = w / scale, vh = h / scale, ex = (vw - W) / 2;
+  const ey = align === 'bottom' ? vh - H : align === 'top' ? 0 : (vh - H) / 2;
+  ox = ex * scale; oy = ey * scale;
+  view = { x: -ex, y: -ey, w: vw, h: vh, top: -ey + 64 / scale };   // top: just below the score and Quit buttons
 }
 function drawWorld(bg, fn) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = bg; g.fillRect(0, 0, cv.width, cv.height);
   g.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * ox, dpr * oy);
-  g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); fn(); g.restore();
+  g.save(); fn(); g.restore();
 }
 function drawTitleScene(t) {
-  rect(g, 0, 0, W, H, '#150a2a');
-  for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + t * 0.15; g.beginPath(); g.moveTo(400, 420); g.arc(400, 420, 700, a, a + 0.17); g.fillStyle = i % 2 ? '#2a1450' : '#3a1a6a'; g.fill(); }
+  rect(g, view.x, view.y, view.w, view.h, '#150a2a');
+  for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2 + t * 0.15; g.beginPath(); g.moveTo(400, 420); g.arc(400, 420, 2400, a, a + 0.17); g.fillStyle = i % 2 ? '#2a1450' : '#3a1a6a'; g.fill(); }
   hoffHead(g, 400, (mode === 'title' ? 250 : 430) + Math.sin(t * 2) * 10, mode === 'title' ? 150 : 170, { mood: 'grin', tilt: Math.sin(t * 1.3) * 0.08 });
   for (let i = 0; i < 6; i++) { const a = t * 1.5 + i; ell(g, 400 + Math.cos(a) * 300, 420 + Math.sin(a * 1.3) * 260, 6, 6, '#ffd23f'); }
   if (mode === 'award') text(g, '\u{1F3C6}', 400, 140, 120);
@@ -224,7 +230,7 @@ addEventListener('blur', () => { keys.clear(); inp.down = false; });
 function quit() { if (mode !== 'play') return; hideSay(); $('hud').hidden = true; menu(); }
 $('quit').onclick = quit;
 
-window.__hoff = { get state() { return s; }, view: () => ({ scale, ox, oy }), gold: () => { GAMES.forEach(x => { save.medals[x.id] = 'Gold'; }); store(); menu(); }, reset: () => { localStorage.removeItem(KEY); location.reload(); } };
+window.__hoff = { get state() { return s; }, view: () => ({ scale, ox, oy, ...view }), gold: () => { GAMES.forEach(x => { save.medals[x.id] = 'Gold'; }); store(); menu(); }, reset: () => { localStorage.removeItem(KEY); location.reload(); } };
 
 title();
 requestAnimationFrame(frame);

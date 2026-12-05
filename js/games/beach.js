@@ -1,5 +1,6 @@
 // Bay Watch Out: slow-motion beach run. Tap while the swinging marker is in the green to take a stride.
 import { ell, rect, line, text, hoffHead, chestHair, cameoHead, cameoBody, splat, stepParts, drawParts, SKIN, HAIR } from '../art.js';
+import { VIEW, edges } from '../core.js';
 
 const START_X = 120, SEA_X = 560;
 
@@ -12,7 +13,7 @@ export default {
   how: 'Tim is drowning. Again. Run to him in slow motion: tap when the marker is in the green to take a stride. Tap at the wrong time and the Hoff eats sand. Hit the gold for a bonus.',
   keys: 'Tap, click or press Space.',
   medals: [800, 1600, 2400],
-  bg: '#f2d48a',
+  bg: '#f2d48a', minW: 760, align: 'bottom',
 
   create(rand) {
     const s = { rand, t: 0, score: 0, over: false, dead: 0, ev: [], parts: [], rescues: 0, phase: 0, lock: false, stun: 0, strideT: 0, pop: '', popT: 0 };
@@ -52,11 +53,12 @@ export default {
     }
   },
 
-  draw(g, s) {
+  draw(g, s, v = VIEW) {
+    const { L, R, T, B } = edges(v), seaAt = y => SEA_X - 60 + (y - 380) * 0.45;
     // Sky, sea, sand.
-    rect(g, 0, 0, 800, 380, '#7fd0f0'); ell(g, 660, 90, 50, 50, '#fff3a0');
-    rect(g, 0, 380, 800, 420, '#f2d48a');
-    g.beginPath(); g.moveTo(SEA_X - 60, 380); g.lineTo(800, 380); g.lineTo(800, 800); g.lineTo(SEA_X + 120, 800); g.closePath(); g.fillStyle = '#2f8fc8'; g.fill();
+    rect(g, v.x, v.y, v.w, 380 - v.y, '#7fd0f0'); ell(g, 660, 200, 50, 50, '#fff3a0');
+    rect(g, v.x, 380, v.w, B - 380, '#f2d48a');
+    g.beginPath(); g.moveTo(seaAt(380), 380); g.lineTo(v.x + v.w, 380); g.lineTo(v.x + v.w, B); g.lineTo(seaAt(B), B); g.closePath(); g.fillStyle = '#2f8fc8'; g.fill();
     for (let i = 0; i < 8; i++) { const y = 400 + i * 50, x = SEA_X - 40 + (y - 380) * 0.4 + Math.sin(s.t * 2 + i) * 8; line(g, [x, y, x + 30, y - 6, x + 60, y], '#ffffffaa', 4); }
     if (s.over) ell(g, timX(s), 470, 90, 30, '#b0101a99');
     // Lifeguard tower and Chris on a sun lounger with a flag towel.
@@ -85,12 +87,12 @@ export default {
     drawRunner(g, hx, 470, s, stunned);
     // Distance strip.
     const pct = Math.min(1, s.pos / s.need);
-    rect(g, 40, 20, 720, 18, '#0006', 9); rect(g, 40, 20, 720 * pct, 18, '#ffd23f', 9);
-    rect(g, 40, 50, 720, 18, '#0006', 9); rect(g, 40, 50, 720 * Math.max(0, s.air), 18, s.air < 0.35 ? '#d8342b' : '#4ab8f0', 9);
-    text(g, "TIM'S AIR", 400, 59, 14);
-    text(g, `Rescues: ${s.rescues}`, 40, 92, 22, '#fff', 'left');
+    const bw0 = R - L; rect(g, L, T, bw0, 18, '#0006', 9); rect(g, L, T, bw0 * pct, 18, '#ffd23f', 9);
+    rect(g, L, T + 30, bw0, 18, '#0006', 9); rect(g, L, T + 30, bw0 * Math.max(0, s.air), 18, s.air < 0.35 ? '#d8342b' : '#4ab8f0', 9);
+    text(g, "TIM'S AIR", (L + R) / 2, T + 39, 14);
+    text(g, `Rescues: ${s.rescues}`, L, T + 72, 22, '#fff', 'left');
     // The timing bar.
-    const bx = 100, bw = 600, by = 700, z = zoneFor(s.rescues), m = markerAt(s.phase);
+    const bx = Math.max(L, 60), bw = Math.min(R, 740) - bx, by = B - 100, z = zoneFor(s.rescues), m = markerAt(s.phase);
     rect(g, bx, by, bw, 46, '#0008', 23);
     rect(g, bx + bw * (0.5 - z / 2), by + 4, bw * z, 38, '#37b86b', 10);
     rect(g, bx + bw * (0.5 - 0.035), by + 4, bw * 0.07, 38, '#ffd23f', 8);

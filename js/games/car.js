@@ -1,5 +1,5 @@
 // Knight Ridiculous: steer B.E.E.F. down the road. Dodge traffic, flatten pedestrians for points.
-import { clamp } from '../core.js';
+import { clamp, VIEW, edges } from '../core.js';
 import { ell, rect, line, text, cameoHead, splat, stepParts, drawParts, HAIR } from '../art.js';
 import { LINES, pick } from '../content.js';
 
@@ -11,7 +11,7 @@ export default {
   how: "Drive B.E.E.F., a talking car that hates its job. Dodge the traffic and the cones. It gets faster. Pedestrians are worth bonus points, if you're that sort of person.",
   keys: 'Finger or mouse: hold where you want to steer. Keyboard: left and right arrows.',
   medals: [1000, 2200, 3500],
-  bg: '#3d7a3a',
+  bg: '#3d7a3a', minW: 600, align: 'bottom',
 
   create(rand) {
     return { rand, t: 0, score: 0, over: false, dead: 0, ev: [], parts: [], blood: [],
@@ -42,12 +42,12 @@ export default {
       for (const i of lanes) {
         const r = s.rand();
         const kind = r < 0.18 ? 'chris' : r < 0.45 ? 'cone' : 'car';
-        s.obs.push({ kind, x: LANES[i], lane: LANES[i], y: -80, vy: kind === 'cone' ? 0 : 0, sway: kind === 'chris' ? s.rand() * 6 : 0, color: pick(['#d84a3a', '#3a7ad8', '#e8c43a', '#7a4ad8', '#eeeeee'], s.rand) });
+        s.obs.push({ kind, x: LANES[i], lane: LANES[i], y: (s.view?.y ?? 0) - 80, vy: kind === 'cone' ? 0 : 0, sway: kind === 'chris' ? s.rand() * 6 : 0, color: pick(['#d84a3a', '#3a7ad8', '#e8c43a', '#7a4ad8', '#eeeeee'], s.rand) });
         if (kind === 'chris') s.ev.push({ say: 'chris' });
       }
       if (s.rand() < 0.45) {   // someone crossing
         const fromLeft = s.rand() < 0.5;
-        s.obs.push({ kind: 'ped', x: fromLeft ? ROAD.left - 20 : ROAD.right + 20, y: -40 - s.rand() * 120, vx: (fromLeft ? 1 : -1) * (90 + s.rand() * 70), vy: 0, color: pick(['#e85a9a', '#5ad8a8', '#d8a85a', '#9a9aea'], s.rand) });
+        s.obs.push({ kind: 'ped', x: fromLeft ? ROAD.left - 20 : ROAD.right + 20, y: (s.view?.y ?? 0) - 40 - s.rand() * 120, vx: (fromLeft ? 1 : -1) * (90 + s.rand() * 70), vy: 0, color: pick(['#e85a9a', '#5ad8a8', '#d8a85a', '#9a9aea'], s.rand) });
       }
     }
     for (const o of s.obs) {
@@ -74,13 +74,14 @@ export default {
     s.blood = s.blood.filter(b => b.y < 900);
   },
 
-  draw(g, s) {
+  draw(g, s, v = VIEW) {
+    const { R, T } = edges(v), y0 = v.y - 80 + ((s.scroll - v.y) % 80 + 80) % 80, y1 = v.y + v.h;
     // Verges, road, lines.
-    rect(g, 0, 0, 800, 800, '#3d7a3a');
-    for (let y = -80 + s.scroll; y < 800; y += 80) { ell(g, 80, y, 26, 26, '#2f6a2e'); ell(g, 720, y + 40, 30, 30, '#2f6a2e'); }
-    rect(g, ROAD.left, 0, ROAD.right - ROAD.left, 800, '#3a3a40');
-    rect(g, ROAD.left - 8, 0, 8, 800, '#ddd'); rect(g, ROAD.right, 0, 8, 800, '#ddd');
-    for (const x of [320, 480]) for (let y = -80 + s.scroll; y < 800; y += 80) rect(g, x - 4, y, 8, 44, '#eee');
+    rect(g, v.x, v.y, v.w, v.h, '#3d7a3a');
+    for (let y = y0; y < y1; y += 80) { ell(g, 80, y, 26, 26, '#2f6a2e'); ell(g, 720, y + 40, 30, 30, '#2f6a2e'); }
+    rect(g, ROAD.left, v.y, ROAD.right - ROAD.left, v.h, '#3a3a40');
+    rect(g, ROAD.left - 8, v.y, 8, v.h, '#ddd'); rect(g, ROAD.right, v.y, 8, v.h, '#ddd');
+    for (const x of [320, 480]) for (let y = y0; y < y1; y += 80) rect(g, x - 4, y, 8, 44, '#eee');
     for (const b of s.blood) ell(g, b.x, b.y, b.r, b.r * 0.7, '#8e0a12cc');
     for (const o of s.obs) {
       if (o.kind === 'cone') {
@@ -97,8 +98,8 @@ export default {
       for (let i = 0; i < 6; i++) ell(g, s.x + Math.sin(i * 2 + s.dead) * 40, CAR_Y - 60 - ((s.dead * 80 + i * 30) % 160), 22 + i * 3, 22 + i * 3, '#444a');
     }
     drawParts(g, s.parts);
-    text(g, `${Math.round(s.v / 10)} MPH`, 790, 30, 24, '#ffd23f', 'right');
-    text(g, `Splats: ${s.splats}`, 790, 62, 20, '#fff', 'right');
+    text(g, `${Math.round(s.v / 10)} MPH`, R, T + 10, 24, '#ffd23f', 'right');
+    text(g, `Splats: ${s.splats}`, R, T + 42, 20, '#fff', 'right');
   },
 };
 

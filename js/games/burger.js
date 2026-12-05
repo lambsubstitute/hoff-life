@@ -1,5 +1,5 @@
 // Drunk Burger: drag the Hoff's wobbly hand to his lolling mouth and hold it there to bite.
-import { clamp } from '../core.js';
+import { clamp, VIEW, edges } from '../core.js';
 import { hoffHead, cameoHead, cameoBody, ell, rect, line, text, meter, chestHair, splat, stepParts, drawParts, SKIN } from '../art.js';
 
 const SHOULDER = { x: 520, y: 430 }, NECK = { x: 400, y: 380 }, REACH = 400;
@@ -11,7 +11,7 @@ export default {
   how: 'The Hoff is on the floor and he is hungry. Drag his hand to his mouth and hold it there to take a bite. Bites keep him awake. Every burger makes him drunker.',
   keys: 'Mouse or finger: drag. Keyboard: arrow keys.',
   medals: [1500, 3000, 4500],
-  bg: '#6b4b3a',
+  bg: '#6b4b3a', minW: 800, align: 'center',
 
   create(rand) {
     const ph = Array.from({ length: 8 }, () => rand() * 6.28);
@@ -39,7 +39,8 @@ export default {
     // Where the player wants the hand.
     if (inp.down) s.target = { x: inp.x, y: inp.y };
     if (inp.kx || inp.ky) { s.target.x += inp.kx * 520 * dt; s.target.y += inp.ky * 520 * dt; }
-    s.target.x = clamp(s.target.x, 40, 760); s.target.y = clamp(s.target.y, 40, 760);
+    const v = s.view ?? VIEW;
+    s.target.x = clamp(s.target.x, Math.max(40, v.x + 20), Math.min(760, v.x + v.w - 20)); s.target.y = clamp(s.target.y, Math.max(-200, v.y + 20), 960);
     // The hand lags behind and wobbles, worse the drunker he is. After a bite the arm flops away.
     const wob = 16 * d, f = 1 + d * 0.25;
     const want = { x: s.target.x + wob * (Math.sin(t * 2.1 * f + ph[5]) + 0.5 * Math.sin(t * 5.3 + ph[6])),
@@ -73,9 +74,10 @@ export default {
     }
   },
 
-  draw(g, s) {
+  draw(g, s, v = VIEW) {
+    const { L, T } = edges(v);
     // Lino floor.
-    for (let y = 0; y < 800; y += 80) for (let x = 0; x < 800; x += 80) rect(g, x, y, 80, 80, (x + y) % 160 ? '#d9c8a5' : '#b9a47e');
+    for (let y = Math.floor(v.y / 80) * 80; y < v.y + v.h; y += 80) for (let x = Math.floor(v.x / 80) * 80; x < v.x + v.w; x += 80) rect(g, x, y, 80, 80, (x + y) % 160 ? '#d9c8a5' : '#b9a47e');
     // Rubbish: bottles and wrappers.
     for (const [x, y, a] of [[110, 520, 0.5], [170, 600, -1.1], [690, 300, 2], [90, 210, 1.3], [300, 720, 0.2]]) {
       g.save(); g.translate(x, y); g.rotate(a); rect(g, -10, -34, 20, 52, '#2f7a3a', 6); rect(g, -5, -48, 10, 16, '#2f7a3a', 3); rect(g, -10, -14, 20, 16, '#e9dca6'); g.restore();
@@ -133,7 +135,7 @@ export default {
       g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.stroke();
     }
     drawParts(g, s.parts);
-    meter(g, 30, 22, 300, 34, s.awake, s.awake < 0.3 ? 'NEARLY GONE' : 'AWAKE', s.awake < 0.3 ? '#d8342b' : '#37b86b');
-    text(g, `Burgers: ${s.burgers}`, 36, 82, 22, '#fff', 'left');
+    meter(g, L, T, 300, 34, s.awake, s.awake < 0.3 ? 'NEARLY GONE' : 'AWAKE', s.awake < 0.3 ? '#d8342b' : '#37b86b');
+    text(g, `Burgers: ${s.burgers}`, L + 6, T + 60, 22, '#fff', 'left');
   },
 };

@@ -1,6 +1,7 @@
 // Wall of Sound: Berlin Wall, New Year's Eve 1989. Tap as each note reaches the line.
 import { ell, rect, line, text, hoffHead, cameoHead, cameoBody, chestHair, SKIN } from '../art.js';
 import { LINES, pick } from '../content.js';
+import { VIEW, edges } from '../core.js';
 
 export const STRAY = 0.2;
 // Timing windows tighten as the tempo climbs.
@@ -17,7 +18,7 @@ export default {
   how: "The Berlin Wall, New Year's Eve 1989. The Hoff is singing in a light-up jacket. Tap as each note hits the circle. Miss and the crowd turns on him. Jen loves him. Chris wants the wall back.",
   keys: 'Tap, click or press Space, in time.',
   medals: [8000, 20000, 40000],
-  bg: '#0b1030',
+  bg: '#0b1030', minW: 720, align: 'bottom',
 
   create(rand) {
     const s = { rand, t: -LEAD, score: 0, over: false, dead: 0, ev: [], notes: [], crowd: 0.7, combo: 0, best: 0,
@@ -61,25 +62,27 @@ export default {
     if (s.crowd <= 0) { s.crowd = 0; s.over = true; s.ev.push({ sfx: 'boo' }); }
   },
 
-  draw(g, s) {
+  draw(g, s, v = VIEW) {
+    const { L, R, T, B } = edges(v);
     // Night sky, fireworks.
-    rect(g, 0, 0, 800, 800, '#0b1030');
-    for (let i = 0; i < 40; i++) ell(g, (i * 197) % 800, (i * 83) % 330, 1.5, 1.5, '#fff8');
+    rect(g, v.x, v.y, v.w, v.h, '#0b1030');
+    for (let i = 0; i < 90; i++) ell(g, v.x + (i * 197) % v.w, v.y + (i * 83) % Math.max(1, 330 - v.y), 1.5, 1.5, '#fff8');
     for (let k = 0; k < 3; k++) {
       const p = ((s.t + 10) * 0.5 + k / 3) % 1, fx = 150 + k * 250, fy = 140 + k * 30;
       if (p < 0.5) for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28; ell(g, fx + Math.cos(a) * p * 160, fy + Math.sin(a) * p * 160, 4, 4, ['#ffd23f', '#ff5a8a', '#5ae8ff'][k]); }
     }
     // The Wall, covered in graffiti.
-    rect(g, 0, 380, 800, 220, '#cfcabc');
-    for (let x = 0; x < 800; x += 100) rect(g, x, 380, 4, 220, '#a8a294');
-    rect(g, -10, 372, 820, 18, '#b9b3a4', 8);
+    rect(g, v.x, 380, v.w, 220, '#cfcabc');
+    for (let x = Math.floor(v.x / 100) * 100; x < v.x + v.w; x += 100) rect(g, x, 380, 4, 220, '#a8a294');
+    rect(g, v.x - 10, 372, v.w + 20, 18, '#b9b3a4', 8);
+    rect(g, v.x, 600, v.w, B - 600, '#141428');
     const tags = [['HOFF', 110, '#e8343e', 44], ['FREIHEIT', 330, '#2a8fe8', 32], ['DON’T HASSLE', 620, '#2fa84a', 30]];
     for (const [w, x, c, sz] of tags) text(g, w, x, 500, sz, c);
     // The Hoff on top of the Wall.
     drawSinger(g, 400, 300, s);
     // The crowd. Jen at the front with her sign, Chris with his.
-    for (let i = 0; i < 16; i++) {
-      const x = 25 + i * 50, y = 640 + (i % 2) * 14 + Math.sin(s.t * 8 + i) * (s.crowd > 0.5 ? 8 : 2);
+    for (let x = Math.floor(v.x / 50) * 50 + 25, i = 0; x < v.x + v.w + 50; x += 50, i++) {
+      const y = 640 + (i % 2) * 14 + Math.sin(s.t * 8 + i) * (s.crowd > 0.5 ? 8 : 2);
       ell(g, x, y + 40, 26, 40, '#1a1a2a'); ell(g, x, y, 18, 20, '#2a2a3a');
     }
     cameoBody(g, 'jen', 300, 610, 24); cameoHead(g, 'jen', 300, 610, 24, { mood: s.crowd > 0.3 ? 'shout' : 'scared' });
@@ -93,7 +96,7 @@ export default {
       g.restore();
     }
     // The note lane.
-    rect(g, 0, LANE_Y - 40, 800, 80, '#000a');
+    rect(g, v.x, LANE_Y - 40, v.w, 80, '#000a');
     ell(g, HIT_X, LANE_Y, 34, 34, s.glow > 0 ? '#ffd23f' : '#fff3'); ell(g, HIT_X, LANE_Y, 26, 26, '#000c');
     for (const n of s.notes) {
       if (n.done) continue;
@@ -102,9 +105,9 @@ export default {
       ell(g, x, LANE_Y, 22, 22, '#ff5a8a'); ell(g, x, LANE_Y, 12, 12, '#ffd2e0');
     }
     // Crowd meter and combo.
-    rect(g, 30, 20, 300, 30, '#000a', 15); rect(g, 33, 23, 294 * s.crowd, 24, s.crowd < 0.3 ? '#d8342b' : '#37b86b', 12);
-    text(g, 'CROWD', 180, 36, 16);
-    if (s.combo >= 5) text(g, `${s.combo} combo  x${Math.min(4, 1 + Math.floor(s.combo / 10))}`, 770, 36, 24, '#ffd23f', 'right');
+    rect(g, L, T, 300, 30, '#000a', 15); rect(g, L + 3, T + 3, 294 * s.crowd, 24, s.crowd < 0.3 ? '#d8342b' : '#37b86b', 12);
+    text(g, 'CROWD', L + 150, T + 16, 16);
+    if (s.combo >= 5) text(g, `${s.combo} combo  x${Math.min(4, 1 + Math.floor(s.combo / 10))}`, R, T + 56, 24, '#ffd23f', 'right');
     if (s.popT > 0) text(g, s.pop, HIT_X + 20, LANE_Y - 70, 30, s.pop === 'MISS' ? '#ff6b5a' : '#ffd23f');
     if (s.t < 0) text(g, String(Math.ceil(-s.t)), 400, 200, 90, '#ffd23f');
   },

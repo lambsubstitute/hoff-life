@@ -1,6 +1,7 @@
 // Oh Yes He Is: panto Captain Hook. Things creep up behind him. Tap to spin round and whack them when they're close.
 import { ell, rect, line, text, hoffHead, cameoHead, splat, stepParts, drawParts, SKIN } from '../art.js';
 import { LINES, pick } from '../content.js';
+import { VIEW, edges } from '../core.js';
 
 export const ZONE = 0.3, SPIN = 0.45, WASTED = 1.35;
 const KINDS = ['croc', 'smee', 'pan'];
@@ -12,7 +13,7 @@ export default {
   how: "Panto season. The Hoff is Captain Hook and things keep creeping up behind him. Tap to spin round and whack them, but only when they're close. Spin at nothing and you're stuck facing the audience. Andy shouts the warnings. Andy lies.",
   keys: 'Tap, click or press Space.',
   medals: [1500, 4000, 8000],
-  bg: '#3a0d14',
+  bg: '#3a0d14', minW: 700, align: 'bottom',
 
   create(rand) {
     return { rand, t: 0, score: 0, over: false, dead: 0, ev: [], parts: [], foes: [], lives: 3, spin: 0, cool: 0,
@@ -76,16 +77,18 @@ export default {
     s.foes = s.foes.filter(f => !f.gone);
   },
 
-  draw(g, s) {
+  draw(g, s, v = VIEW) {
+    const { L, R, T, B } = edges(v);
     // Curtains, stage, footlights, the audience's heads.
-    rect(g, 0, 0, 800, 800, '#3a0d14');
+    rect(g, v.x, v.y, v.w, v.h, '#3a0d14');
     rect(g, 0, 140, 800, 440, '#2a5a8a');
     for (let i = 0; i < 6; i++) ell(g, 80 + i * 130, 360, 60, 30, '#3d7ab0');   // painted waves
-    for (const [x, d] of [[0, 1], [800, -1]]) for (let i = 0; i < 4; i++) rect(g, x + d * i * 30 - (d < 0 ? 30 : 0), 0, 30, 590, i % 2 ? '#8e1a28' : '#a8202f');
-    rect(g, 0, 0, 800, 70, '#8e1a28'); for (let i = 0; i < 16; i++) ell(g, 25 + i * 50, 70, 25, 18, '#a8202f');
-    rect(g, 0, 580, 800, 40, '#6a3a1a');
+    rect(g, v.x, v.y, -v.x, 590 - v.y, '#8e1a28'); rect(g, 800, v.y, v.x + v.w - 800, 590 - v.y, '#8e1a28');
+    for (const [x, d] of [[0, 1], [800, -1]]) for (let i = 0; i < 4; i++) rect(g, x + d * i * 30 - (d < 0 ? 30 : 0), v.y, 30, 590 - v.y, i % 2 ? '#8e1a28' : '#a8202f');
+    rect(g, v.x, v.y, v.w, 70 - v.y, '#8e1a28'); for (let x = Math.floor(v.x / 50) * 50 + 25; x < v.x + v.w + 50; x += 50) ell(g, x, 70, 25, 18, '#a8202f');
+    rect(g, v.x, 580, v.w, 40, '#6a3a1a');
     for (let i = 0; i < 10; i++) ell(g, 40 + i * 80, 600, 14, 8, '#fff3a0');
-    rect(g, 0, 620, 800, 180, '#140608');
+    rect(g, v.x, 620, v.w, B - 620, '#140608');
     for (let i = 0; i < 14; i++) ell(g, 30 + i * 57, 720 + (i % 2) * 20, 26, 30, '#000');
     cameoHead(g, 'andy', 120, 690, 34, { mood: s.shout > 0 ? 'shout' : 'smile' });
     cameoHead(g, 'chris', 650, 700, 26, { mood: 'grump' });
@@ -96,8 +99,8 @@ export default {
     drawHook(g, 400, 470, s);
     // Lives: hand, leg, head.
     const parts = ['HAND', 'LEG', 'HEAD'];
-    parts.forEach((p, i) => { const ok = i >= 3 - s.lives; rect(g, 520 + i * 92, 84, 84, 32, ok ? '#37b86b' : '#5a1a1a', 10); text(g, p, 562 + i * 92, 101, 16, ok ? '#fff' : '#a66'); });
-    text(g, `Whacks: ${s.whacks}`, 30, 100, 22, '#fff', 'left');
+    parts.forEach((p, i) => { const ok = i >= 3 - s.lives; rect(g, R - 270 + i * 92, T, 84, 32, ok ? '#37b86b' : '#5a1a1a', 10); text(g, p, R - 228 + i * 92, T + 17, 16, ok ? '#fff' : '#a66'); });
+    text(g, `Whacks: ${s.whacks}`, L, T + 16, 22, '#fff', 'left');
     if (s.cool > 0) text(g, 'STUCK!', 400, 230, 30, '#ff6b5a');
     if (s.popT > 0) text(g, s.pop, 400, 180, 34, '#ffd23f');
     drawParts(g, s.parts);

@@ -80,3 +80,20 @@ test('beach: tapping wildly face-plants', () => {
   for (let i = 0; i < 60; i++) beach.step(s, 1 / 60, { ...B.blank(), tap: true });
   assert.ok(s.pos <= 1.5);
 });
+
+// Drawing smoke test: a fake canvas that accepts any call, so a missing import or typo in draw() fails here, not on a phone.
+function fakeCanvas() {
+  const fn = () => ({ width: 10 });
+  return new Proxy({}, { get: (t, k) => (k in t ? t[k] : fn), set: (t, k, v) => { t[k] = v; return true; } });
+}
+const VIEWS = { square: undefined, phone: { x: 70, y: -950, w: 660, h: 1750, top: -880 }, wide: { x: -300, y: 0, w: 1400, h: 800, top: 64 } };
+for (const [game, good] of SETS) {
+  test(`${game.id}: draws while playing and after failing, on every screen shape`, () => {
+    for (const v of Object.values(VIEWS)) {
+      const s = game.create(() => 0.37); s.view = v;
+      for (let i = 0; i < 300; i++) game.step(s, 1 / 60, good(s, () => 0.5, {}));
+      game.draw(fakeCanvas(), s, v);
+      s.over = true; s.dead = 1; game.draw(fakeCanvas(), s, v);
+    }
+  });
+}
