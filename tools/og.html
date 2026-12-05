@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<!-- Draws the WhatsApp link preview. Rebuild og.png with tools/make_og.sh -->
+<html><body style="margin:0"><canvas id="c" width="1200" height="630"></canvas>
+<script type="module">
+import { hoffHead, text, rect, ell, cameoHead } from '../js/art.js';
+const g = document.getElementById('c').getContext('2d');
+rect(g, 0, 0, 1200, 630, '#150a2a');
+for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.beginPath(); g.moveTo(330, 330); g.arc(330, 330, 1100, a, a + 0.13); g.fillStyle = '#3a1a6a'; g.fill(); }
+hoffHead(g, 330, 350, 175, { mood: 'grin', tilt: -0.08 });
+text(g, "DON'T", 860, 150, 96, '#fff');
+text(g, 'HASSLE', 860, 250, 96, '#fff');
+text(g, 'THE HOFF', 860, 360, 100, '#ffd23f');
+text(g, 'Five games. No dignity.', 860, 460, 40, '#fff', 'center', 700);
+['chris', 'tim', 'nick', 'andy', 'jen', 'beef'].forEach((k, i) => cameoHead(g, k, 660 + i * 80, 550, 26, { tag: false }));
+document.title = 'ready';
+</script></body></html>
