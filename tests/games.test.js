@@ -4,7 +4,7 @@ import burger from '../js/games/burger.js';
 import car from '../js/games/car.js';
 import beach from '../js/games/beach.js';
 import wall from '../js/games/wall.js';
-import panto from '../js/games/panto.js';
+import cross, { steer, LANES as CROSS_LANES, HOME, PUB } from '../js/games/cross.js';
 import * as B from './bots.js';
 import { LINES } from '../js/content.js';
 
@@ -14,7 +14,7 @@ const SETS = [
   [car, B.carBot(0.12), B.carBot(0.3, 380)],
   [beach, B.beachBot(0.04), B.beachBot(0.09)],
   [wall, B.wallBot(0.05), B.wallBot(0.1)],
-  [panto, B.pantoBot(0.2), B.pantoBot(0.4)],
+  [cross, B.crossBot(0.2, 0.03), B.crossBot(0.35, 0.08)],
 ];
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const median = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
@@ -25,7 +25,8 @@ for (const [game, good, sloppy] of SETS) {
   const gt = median(G.map(r => r.t)), gs = median(G.map(r => r.score)), ss = median(S.map(r => r.score));
 
   test(`${game.id}: good run ${gt.toFixed(0)}s scoring ${gs}, sloppy ${ss}, idle dies at ${median(I.map(r => r.t)).toFixed(0)}s`, () => {
-    assert.ok(I.every(r => r.s.over && r.t < 25), 'doing nothing loses quickly');
+    // Standing still on the pavement is safe in the crossing game, until the timer runs out three times.
+    assert.ok(I.every(r => r.s.over && r.t < (game.id === 'cross' ? 70 : 25)), 'doing nothing loses');
     assert.ok(I.every(r => r.score < game.medals[0]), 'doing nothing earns no medal');
     assert.ok(G.every(r => r.s.over), 'even a good player loses in the end');
     assert.ok(gt >= 25 && gt <= 120, 'a good run lasts about 30 to 90 seconds');
@@ -61,12 +62,35 @@ test('burger: the burger bot actually bites', () => {
   assert.ok(r.s.bites > 10 && r.s.burgers >= 2);
 });
 
-test('panto: spinning at nothing leaves him stuck', () => {
-  const s = panto.create(() => 0.5);
-  panto.step(s, 1 / 60, { ...B.blank(), tap: true });
-  assert.ok(s.cool > 1);
-  panto.step(s, 1 / 60, { ...B.blank(), tap: true });
-  assert.ok(s.spin < 0.45);   // the second tap did nothing
+test('cross: the pints scramble the controls in order', () => {
+  assert.equal(steer('left', 0, true), 'left');
+  assert.equal(steer('left', 1, true), 'right');
+  assert.equal(steer('up', 3, true), 'up');
+  assert.equal(steer('up', 4, true), 'down');
+  assert.equal(steer('fwd', 0, false), 'down');
+  assert.equal(steer('fwd', 4, true), 'down');
+});
+
+test('cross: reaching the pub pours a pint and sends him home', () => {
+  const s = cross.create(() => 0.5);
+  for (const k of Object.keys(CROSS_LANES)) s.lanes[k] = CROSS_LANES[k].water ? [{ x: -2000, kind: 'lilo' }] : [];
+  for (const k of Object.keys(CROSS_LANES)) if (CROSS_LANES[k].water) CROSS_LANES[k].__len = CROSS_LANES[k].len;
+  // Clear road, and every canal row holds a float that covers the whole width and does not move.
+  const saved = Object.fromEntries(Object.entries(CROSS_LANES).map(([k, L]) => [k, { ...L }]));
+  for (const L of Object.values(CROSS_LANES)) { if (L.water) { L.len = 5000; L.speed = 0; } }
+  s.jen.x = 2000;
+  try {
+    for (let i = 0; i < HOME - PUB; i++) { cross.step(s, 1 / 60, { ...B.blank(), hop: 'fwd' }); for (let j = 0; j < 10; j++) cross.step(s, 1 / 60, B.blank()); s.jen.x = 2000; }
+    assert.equal(s.row, PUB); assert.equal(s.drinks, 1); assert.equal(s.up, false); assert.equal(s.lives, 3);
+  } finally { for (const [k, L] of Object.entries(saved)) Object.assign(CROSS_LANES[k], L); }
+});
+
+test('cross: stepping into the canal with no float drowns him', () => {
+  const s = cross.create(() => 0.5);
+  s.row = 6; s.jen.x = 2000; s.lanes[5] = [];
+  cross.step(s, 1 / 60, { ...B.blank(), hop: 'up' });
+  for (let i = 0; i < 10; i++) cross.step(s, 1 / 60, B.blank());   // lands after the hop
+  assert.equal(s.lives, 2); assert.equal(s.death, 'drown');
 });
 
 test('wall: hammering the button with no notes loses the crowd', () => {

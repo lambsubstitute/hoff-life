@@ -6,7 +6,8 @@ A Christmas 2026 present for the "david hasslehof" WhatsApp group: Chris, Tim, N
 - **Dark and silly.** The group has a dark sense of humour. Cartoon gore, crude innuendo, drink and swearing (written as "f***") are fine. No nudity, nothing explicit.
 - **Off limits:** the Hoff's kids and ex-wives. The group wouldn't get those jokes.
 - **Pick up and play.** A menu of five games, all open from the start. A run lasts 30 to 90 seconds and gets harder until you fail.
-- **One input per game.** Drag, steer, tap or tap in time, so a phone and a computer play the same.
+- **One input per game.** Drag, steer, swipe, tap or tap in time, so a phone and a computer play the same.
+- **Fills the screen.** Each game is laid out in an 800 x 800 square (the crossing game is taller) and the scenery stretches past it to the screen's edges.
 - **The group is in it.** Each member has a cameo. Chris is a bit right wing: rib his politics and habits, not him. No real politicians, no slurs.
 - **Original.** A cartoon Hoff drawn in code, renamed shows, home-made synth music. No photos, logos, real songs or theme tunes.
 
@@ -18,12 +19,15 @@ A Christmas 2026 present for the "david hasslehof" WhatsApp group: Chris, Tim, N
 | Knight Ridiculous | Steer | Top-down drive in B.E.E.F., a talking car that hates its job. Dodge traffic and cones and get faster. Flattened pedestrians are bonus points. | Crash | Beef is the car's voice. Chris drives the car with the England flag |
 | Bay Watch Out | Tap in time | Slow-motion beach run. Tap while the swinging marker is in the green to take a stride. Reach Tim before he drowns. Tim keeps drowning. | A shark gets Tim | Tim drowns, Chris moans from a sun lounger |
 | Wall of Sound | Rhythm | Berlin Wall, New Year's Eve 1989, light-up jacket. Tap as each note hits the line. Misses lose the crowd and bring flying bratwurst. | Booed off the Wall | Jen is the superfan, Chris shouts "Build it back!" |
-| Oh Yes He Is | Reaction | Panto Captain Hook. Things creep up behind him while he faces the audience. Tap to spin round and whack them when they're close. Andy leads the shouting and sometimes lies. | Loses his hand, his leg, then his head | Andy leads the crowd |
+| Why Did the Hoff Cross the Road? | Swipe | Hop across a road and a canal (pedalos and Baywatch lilos) to The Hoff's Head pub, then home, then back. Each pint scrambles the controls: left and right swap, then double vision, stumbles, up and down swap, blackouts and faster traffic. A message says what changed. 20 seconds per crossing. | Three lives: splatted, drowned, hugged to death by Jen, or passed out | Andy is the barman. Nick's burger van, Tim's mobility scooter, Chris's flag car and B.E.E.F. are traffic. Jen patrols the grass |
 
 ## Scoring
 - Each game keeps a top-five table with names, saved in the browser (`localStorage` key `hoffLife.v1`). Scores are not shared.
 - Each game has bronze, silver and gold scores. Gold in all five opens the secret Lifetime Achievement Award screen with a message for the group.
 - "Share score" copies a brag line to paste into WhatsApp (it uses the phone's share sheet where there is one).
+
+## Changes
+- 5 Dec 2026: the panto game (Oh Yes He Is) was dropped; the user didn't like it. Replaced by the road-crossing game.
 
 ## Speech and fail screens
 - The Hoff boasts and insults in speech bubbles while you play. Cameos chip in.

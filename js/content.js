@@ -120,29 +120,46 @@ export const LINES = {
       "Chris built the wall back himself, just to keep you out.",
     ],
   },
-  panto: {
+  cross: {
     play: [
-      "Oh no I'm not!",
-      "Hook by name, hooked on a feeling by nature.",
-      "Two shows a day in Wolverhampton. This is the dream.",
-      "Is there a doctor in the house? Asking for later.",
-      "Peter Pan owes me money.",
+      "Why did the Hoff cross the road? Because the pub was on the other side.",
+      "Green Cross Code? Never heard of him.",
+      "I've crossed the Berlin Wall. I can cross the A38.",
+      "One more. Then home. Then one more.",
+      "Is the road moving or is it me?",
+      "Somebody hold my hair.",
     ],
     cameo: [
-      ['andy', "HE'S BEHIND YOU!"],
-      ['andy', "HE'S BEHIND YOU! (he isn't)"],
-      ['andy', "Kids, scream louder, he's deaf from the Eighties!"],
-      ['chris', "This used to be a family show."],
+      ['andy', "Last orders, Hoff! Unless you're paying."],
+      ['andy', "Same again? You look terrible. Same again."],
+      ['chris', "Get off the road, you foreign layabout!"],
+      ['chris', "In my day drunks walked on the PAVEMENT."],
+      ['nick', "Mind the van! Burgers are hot, so am I!"],
+      ['beef', "B.E.E.F. here. I am legally obliged to brake. I am choosing not to."],
+      ['tim', "Out of the way! Six miles an hour of pure fury!"],
+      ['jen', "HOFF! COME HERE! I JUST WANT A LOCK OF HAIR!"],
     ],
-    whack: ["Take that, Smee!", "Back to Neverland!", "Ha-HARR!", "Stay down!", "Not today, croc!"],
-    lose: ["MY HAND!", "MY LEG!", "MY HEAD!"],
+    splat: ["Roadkill.", "Flattened.", "He's now a speed bump.", "Hit and Hoff.", "Spread thinner than Nick's butter."],
+    drown: ["Glug.", "He's sleeping with the pedalos.", "Not even Baywatch can save him now.", "Swept away. Like his career."],
+    hug: ["Jen got him. He may never escape.", "Smothered with love. Fatally."],
+    late: ["Passed out in the road. Classic.", "Fell asleep mid-crossing."],
     fail: [
-      "The croc ate the Hoff. The kids loved it. Best show in years.",
-      "Captain Hook, now just a hook.",
-      "Andy said he was behind you. Andy is a liar. Except that time.",
+      "The Hoff never made it home. The pub put up a plaque.",
+      "Cause of death: lager and a lack of road sense.",
+      "Andy is keeping his tab open, out of respect.",
     ],
   },
 };
 
 export const SHARE = (game, score, medal) =>
   `I got ${score} on ${game}${medal ? ` (${medal})` : ''}. Don't hassle me. \u{1F576}️`;
+
+// One per drink, shown when it kicks in. The effect is described in brackets.
+export const DRINKS = [
+  'Pint 1: left and right have swapped',
+  'Pint 2: seeing double (the faint cars are not real)',
+  'Pint 3: your legs have a mind of their own',
+  'Pint 4: up and down have swapped too',
+  'Pint 5: blackouts, and the traffic speeds up',
+  'Pint 6: you are a hero. A dying hero',
+];

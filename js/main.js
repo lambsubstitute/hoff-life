@@ -7,9 +7,9 @@ import burger from './games/burger.js';
 import car from './games/car.js';
 import beach from './games/beach.js';
 import wall from './games/wall.js';
-import panto from './games/panto.js';
+import cross from './games/cross.js';
 
-export const GAMES = [burger, car, beach, wall, panto];
+export const GAMES = [burger, car, beach, wall, cross];
 const DT = 1 / 60;
 const $ = id => document.getElementById(id);
 const cv = $('c'), g = cv.getContext('2d');
@@ -22,7 +22,7 @@ setSound(save.sound);
 let mode = 'title', game = null, s = null, acc = 0, last = 0, sayT = 0, nextSay = 4, failShown = false, scale = 1, ox = 0, oy = 0, dpr = 1;
 // The part of the world on screen. Games are laid out in an 800 x 800 square; the view stretches past it to fill the screen.
 let view = { x: 0, y: 0, w: W, h: H, top: 20 };
-const inp = { down: false, x: 400, y: 400, tap: false, kx: 0, ky: 0 };
+const inp = { down: false, x: 400, y: 400, tap: false, kx: 0, ky: 0, hop: null };   // hop: up | down | left | right | fwd, for one step
 const keys = new Set();
 
 // ---------- screens ----------
@@ -76,7 +76,7 @@ function start(x) {
   unlock(); hide(); music(x.id !== 'wall', x.id === 'car' ? 140 : 112);
   game = x; s = x.create(rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
   mode = 'play'; failShown = false; acc = 0; sayT = 0; nextSay = 3 + Math.random() * 2;
-  inp.down = false; inp.tap = false; $('hud').hidden = false; hideSay();
+  inp.down = false; inp.tap = false; inp.hop = null; $('hud').hidden = false; hideSay();
 }
 
 function fail() {
@@ -152,7 +152,7 @@ function handle(ev) {
       const opts = LINES[game.id].cameo.filter(([w]) => w === e.say);
       if (opts.length && (sayT <= 0 || Math.random() < 0.5)) { const [w, l] = pick(opts); say(w, l); nextSay = 5 + Math.random() * 3; }
     }
-    if (e.pop) say(game.id === 'car' ? 'beef' : game.id === 'panto' ? 'andy' : null, e.pop, 1.4);
+    if (e.pop) say(game.id === 'car' ? 'beef' : null, e.pop, 1.4);
   }
 }
 
@@ -165,7 +165,7 @@ function frame(now) {
     while (acc >= DT) {
       inp.kx = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0);
       inp.ky = (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0);
-      s.view = view; game.step(s, DT, inp); inp.tap = false; acc -= DT;
+      s.view = view; game.step(s, DT, inp); inp.tap = false; inp.hop = null; acc -= DT;
       if (mode === 'play') handle(s.ev);
     }
     if (mode === 'play') {
@@ -186,9 +186,11 @@ function resize() {
   // Fit the part of the square each game needs (minW wide, all 800 tall), then show as much world around it as the screen has room for.
   const playing = (mode === 'play' || mode === 'fail') && game;
   const minW = playing ? game.minW ?? W : W, align = playing ? game.align ?? 'center' : 'top';
-  scale = Math.min(w / minW, h / H);
+  const GH = playing ? game.H ?? H : H;   // a game can be laid out taller than the square
+  const pad = playing ? game.padTop ?? 0 : 0;   // and ask for room above it for the score bar
+  scale = Math.min(w / minW, h / (GH + pad));
   const vw = w / scale, vh = h / scale, ex = (vw - W) / 2;
-  const ey = align === 'bottom' ? vh - H : align === 'top' ? 0 : (vh - H) / 2;
+  const ey = align === 'bottom' ? vh - GH : align === 'top' ? 0 : (vh - GH - pad) / 2 + pad;
   ox = ex * scale; oy = ey * scale;
   view = { x: -ex, y: -ey, w: vw, h: vh, top: -ey + 64 / scale };   // top: just below the score and Quit buttons
 }
@@ -211,15 +213,26 @@ cv.addEventListener('pointerdown', e => {
   unlock(); if (mode !== 'play') return;
   cv.setPointerCapture?.(e.pointerId);
   const p = toWorld(e); inp.down = true; inp.tap = true; inp.x = p.x; inp.y = p.y; e.preventDefault();
+  swipe = { x: e.clientX, y: e.clientY, t: performance.now() };
 });
 cv.addEventListener('pointermove', e => { if (!inp.down) return; const p = toWorld(e); inp.x = p.x; inp.y = p.y; });
-const up = () => { inp.down = false; };
+// A swipe (or a tap, which hops forward) is read when the finger lifts.
+let swipe = null;
+const up = e => {
+  inp.down = false;
+  if (!swipe || mode !== 'play' || e.type !== 'pointerup') { swipe = null; return; }
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, far = Math.hypot(dx, dy) > 24;
+  inp.hop = !far ? 'fwd' : Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  swipe = null;
+};
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement) return;
   if (mode === 'play') {
     if (e.code === 'Escape') { quit(); return; }
-    if (['Space', 'Enter'].includes(e.code) && !e.repeat) { inp.tap = true; e.preventDefault(); }
+    if (['Space', 'Enter'].includes(e.code) && !e.repeat) { inp.tap = true; inp.hop = 'fwd'; e.preventDefault(); }
+    const arrow = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right' }[e.code];
+    if (arrow && !e.repeat) inp.hop = arrow;
     if (e.code.startsWith('Arrow')) e.preventDefault();
     keys.add(e.code);
   }
