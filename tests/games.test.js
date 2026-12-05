@@ -4,6 +4,7 @@ import burger from '../js/games/burger.js';
 import car from '../js/games/car.js';
 import beach from '../js/games/beach.js';
 import wall from '../js/games/wall.js';
+import walk from '../js/games/walk.js';
 import cross, { steer, LANES as CROSS_LANES, HOME, PUB } from '../js/games/cross.js';
 import * as B from './bots.js';
 import { LINES } from '../js/content.js';
@@ -15,6 +16,7 @@ const SETS = [
   [beach, B.beachBot(0.04), B.beachBot(0.09)],
   [wall, B.wallBot(0.05), B.wallBot(0.1)],
   [cross, B.crossBot(0.2, 0.03), B.crossBot(0.35, 0.08)],
+  [walk, B.walkBot(B.WALK_GOOD), B.walkBot(B.WALK_HINT, 0.02)],
 ];
 const SEEDS = [1, 2, 3, 4, 5, 6];
 const median = a => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
@@ -31,7 +33,8 @@ for (const [game, good, sloppy] of SETS) {
     assert.ok(G.every(r => r.s.over), 'even a good player loses in the end');
     assert.ok(gt >= 25 && gt <= 120, 'a good run lasts about 30 to 90 seconds');
     assert.ok(gs >= game.medals[1], 'a good player reaches silver');
-    assert.ok(Math.max(...G.map(r => r.score)) < game.medals[2] * 1.6, 'gold is not a walkover');
+    // In the walk, reaching the van is gold, and the time bonus goes on top.
+    if (game.id !== 'walk') assert.ok(Math.max(...G.map(r => r.score)) < game.medals[2] * 1.6, 'gold is not a walkover');
     assert.ok(ss >= game.medals[0], 'a sloppy player still gets bronze');
     assert.ok(ss <= gs * 1.25, 'playing well is not worse than playing badly');
   });
@@ -121,3 +124,15 @@ for (const [game, good] of SETS) {
     }
   });
 }
+
+test('walk: the known rhythm reaches the van; wobbling it does not', () => {
+  const good = B.play(walk, B.walkBot(B.WALK_GOOD), 1, 120);
+  assert.ok(good.s.won && good.score >= walk.medals[2]);
+  const shaky = [1, 2, 3].map(seed => B.play(walk, B.walkBot(B.WALK_GOOD, 0.05), seed, 120));
+  assert.ok(shaky.some(r => !r.s.won), 'timing matters');
+});
+
+test('walk: doing nothing ends with falling asleep in the doorway', () => {
+  const r = B.play(walk, B.idle, 1, 60);
+  assert.ok(r.s.over && !r.s.won && r.t === 0 && r.score === 0);
+});

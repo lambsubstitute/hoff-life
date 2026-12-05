@@ -4,6 +4,7 @@ import car from '../js/games/car.js';
 import beach from '../js/games/beach.js';
 import wall from '../js/games/wall.js';
 import cross from '../js/games/cross.js';
+import walk from '../js/games/walk.js';
 import * as B from './bots.js';
 
 const sets = [
@@ -12,6 +13,7 @@ const sets = [
   [beach, { idle: B.idle, good: B.beachBot(0.04), sloppy: B.beachBot(0.09) }],
   [wall, { idle: B.idle, good: B.wallBot(0.05), sloppy: B.wallBot(0.1) }],
   [cross, { idle: B.idle, good: B.crossBot(0.2, 0.03), sloppy: B.crossBot(0.35, 0.08) }],
+  [walk, { idle: B.idle, good: B.walkBot(B.WALK_GOOD), sloppy: B.walkBot(B.WALK_HINT, 0.02) }],
 ];
 for (const [g, bots] of sets) {
   const out = [];

@@ -1,5 +1,6 @@
 // Test players for each game: a "good" one with human-ish timing errors, a "sloppy" one, and idle.
 import { rng } from '../js/core.js';
+import { patternKeys } from '../js/games/walksim.js';
 import { LANES } from '../js/games/car.js';
 import { markerAt, speedFor as beachSpeed, zoneFor } from '../js/games/beach.js';
 import { LANES as CROSS_LANES, traffic, CW, X0, X1, LEFT, RIGHT, PUB, HOME } from '../js/games/cross.js';
@@ -105,4 +106,16 @@ export const crossBot = (think = 0.2, oops = 0.04) => (s, r, m) => {
   if (r() < oops * (1 + s.drinks)) dir = ['up', 'down', 'left', 'right'][Math.floor(r() * 4)];
   inp.hop = dir;
   return inp;
+};
+
+// Last Orders, Legs Akimbo: hold the keys in a repeating rhythm, with a human wobble in the timing of each stride.
+// WALK_GOOD reaches the van (found by tools/walk-search.mjs on the fixed course). WALK_HINT is the rhythm the
+// how-to text describes, found for Legs Akimbo.
+export const WALK_GOOD = { T: 1.1751138886178791, keys: { q: [0.15346419763425345, 0.4057492767693475], w: [0.6780504433899188, 0.3852938779662364], o: [0.1723511024024338, 0.32296697384817524], p: [0.698, 0.30129146519349886] } };
+export const WALK_HINT = { T: 1.088, keys: { q: [0.181, 0.395], w: [0.693, 0.399], o: [0.213, 0.306], p: [0.698, 0.315] } };
+export const walkBot = (pat, wobble = 0) => (s, r, m) => {
+  m.shift ??= 0; m.cycle ??= -1;
+  const c = Math.floor(s.sim.t / pat.T);
+  if (c !== m.cycle) { m.cycle = c; m.shift = (r() * 2 - 1) * wobble; }
+  return { ...blank(), keys: patternKeys(pat, s.sim.t + m.shift) };
 };

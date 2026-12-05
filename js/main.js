@@ -8,8 +8,9 @@ import car from './games/car.js';
 import beach from './games/beach.js';
 import wall from './games/wall.js';
 import cross from './games/cross.js';
+import walk from './games/walk.js';
 
-export const GAMES = [burger, car, beach, wall, cross];
+export const GAMES = [burger, car, beach, wall, cross, walk];
 const DT = 1 / 60;
 const $ = id => document.getElementById(id);
 const cv = $('c'), g = cv.getContext('2d');
@@ -36,7 +37,7 @@ function hide() { $('screen').hidden = true; }
 function title() {
   mode = 'title'; $('hud').hidden = true; hideSay(); music(true);
   show(`<h1>DON'T<br>HASSLE<br><span class="gold">THE HOFF</span></h1>
-    <p><b>Five games from the life and work of David Hasselhoff.</b> Some of it even happened.</p>
+    <p><b>Six games from the life and work of David Hasselhoff.</b> Some of it even happened.</p>
     <button class="btn" id="go">Play</button><button class="btn alt" id="snd"></button>
     <p class="dim small">${esc(SIGN)}</p>`,
     { go: menu, snd: () => { save.sound = !save.sound; setSound(save.sound); store(); label(); } });
@@ -52,7 +53,7 @@ function menu() {
       const best = save.tables[x.id]?.[0];
       return `<button class="game" id="g-${x.id}"><em>${save.medals[x.id] ? MEDAL_ICON[save.medals[x.id]] : '\u{1F576}️'}</em><b>${x.title}<small>${x.input}${best ? ` · Best ${best.score} (${esc(best.name)})` : ''}</small></b></button>`;
     }).join('')}
-    ${gold ? '<button class="btn" id="award">\u{1F3C6} Your award</button>' : `<p class="dim">Golds: ${golds} of 5. Gold in all five and something happens.</p>`}
+    ${gold ? '<button class="btn" id="award">\u{1F3C6} Your award</button>' : `<p class="dim">Golds: ${golds} of ${GAMES.length}. Gold in all of them and something happens.</p>`}
     <button class="btn alt" id="back">Back</button>`,
     { back: title, ...(gold ? { award } : {}), ...Object.fromEntries(GAMES.map(x => [`g-${x.id}`, () => brief(x)])) });
 }
@@ -77,13 +78,37 @@ function start(x) {
   game = x; s = x.create(rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
   mode = 'play'; failShown = false; acc = 0; sayT = 0; nextSay = 3 + Math.random() * 2;
   inp.down = false; inp.tap = false; inp.hop = null; $('hud').hidden = false; hideSay();
+  showPads(x.pads);
+}
+
+// On-screen buttons for games that need several held at once (the walk). Each finger is tracked, so presses combine.
+const held = new Map();
+function showPads(pads) {
+  held.clear(); const el = $('pads');
+  if (!pads) { el.hidden = true; el.innerHTML = ''; return; }
+  el.innerHTML = pads.map(([k, label, sub]) => `<button class="pad" data-k="${k}">${label}<small>${sub}</small></button>`).join('');
+  el.hidden = false;
+  for (const b of el.querySelectorAll('.pad')) {
+    b.onpointerdown = e => {
+      unlock(); held.set(e.pointerId, b.dataset.k); e.preventDefault();
+      try { b.setPointerCapture(e.pointerId); } catch { /* not a live pointer: the press still counts */ }
+    };
+    b.onpointerup = b.onpointercancel = b.onlostpointercapture = e => { held.delete(e.pointerId); };
+  }
+}
+function padKeys() {
+  const k = {};
+  for (const c of 'qwop') k[c] = keys.has('Key' + c.toUpperCase());
+  for (const c of held.values()) k[c] = true;
+  for (const b of document.querySelectorAll('#pads .pad')) b.classList.toggle('on', !!k[b.dataset.k]);
+  return k;
 }
 
 function fail() {
   failShown = true; mode = 'fail'; music(false); sfx('fail');
   const x = game, score = s.score, medal = medalFor(score, x.medals), q = qualifies(save.tables[x.id], score);
   const before = save.medals[x.id];
-  const line = pick([...LINES[x.id].fail, ...LINES[x.id].fail, ...HOFF_FAIL]);
+  const line = s.won ? pick(LINES[x.id].win) : pick([...LINES[x.id].fail, ...LINES[x.id].fail, ...HOFF_FAIL]);
   let recorded = false;
   const keep = () => {
     if (recorded) return; recorded = true;
@@ -165,6 +190,7 @@ function frame(now) {
     while (acc >= DT) {
       inp.kx = (keys.has('ArrowRight') || keys.has('KeyD') ? 1 : 0) - (keys.has('ArrowLeft') || keys.has('KeyA') ? 1 : 0);
       inp.ky = (keys.has('ArrowDown') || keys.has('KeyS') ? 1 : 0) - (keys.has('ArrowUp') || keys.has('KeyW') ? 1 : 0);
+      inp.keys = padKeys();
       s.view = view; game.step(s, DT, inp); inp.tap = false; inp.hop = null; acc -= DT;
       if (mode === 'play') handle(s.ev);
     }
@@ -172,7 +198,7 @@ function frame(now) {
       $('score').textContent = s.score;
       if (sayT > 0 && (sayT -= dt) <= 0) hideSay();
       if ((nextSay -= dt) <= 0) { chatter(); nextSay = 5 + Math.random() * 4; }
-      if (s.over && s.dead > 1.6 && !failShown) { hideSay(); $('hud').hidden = true; fail(); }
+      if (s.over && s.dead > 1.6 && !failShown) { hideSay(); $('hud').hidden = true; showPads(null); fail(); }
     }
     drawWorld(game.bg, () => game.draw(g, s, view));
   } else drawWorld('#150a2a', () => drawTitleScene(now / 1000));
@@ -240,7 +266,7 @@ addEventListener('keydown', e => {
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); inp.down = false; });
 // Quitting goes straight back to the menu: no score, no medal.
-function quit() { if (mode !== 'play') return; hideSay(); $('hud').hidden = true; menu(); }
+function quit() { if (mode !== 'play') return; hideSay(); $('hud').hidden = true; showPads(null); menu(); }
 $('quit').onclick = quit;
 
 window.__hoff = { get state() { return s; }, view: () => ({ scale, ox, oy, ...view }), gold: () => { GAMES.forEach(x => { save.medals[x.id] = 'Gold'; }); store(); menu(); }, reset: () => { localStorage.removeItem(KEY); location.reload(); } };

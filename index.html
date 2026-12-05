@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Don't Hassle the Hoff</title>
-<meta name="description" content="Five games from the life and work of David Hasselhoff. Made for the david hasslehof WhatsApp group.">
+<meta name="description" content="Six games from the life and work of David Hasselhoff. Made for the david hasslehof WhatsApp group.">
 <meta property="og:title" content="Don't Hassle the Hoff">
-<meta property="og:description" content="Drunk burgers, talking cars, slow-motion rescues, the Berlin Wall and a drunk walk home. Five games. No dignity.">
+<meta property="og:description" content="Drunk burgers, talking cars, slow-motion rescues, the Berlin Wall and a drunk walk home. Six games. No dignity.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://lambsubstitute.github.io/hoff-life/">
 <meta property="og:image" content="https://lambsubstitute.github.io/hoff-life/og.png">
@@ -48,6 +48,11 @@ td{padding:6px 8px;text-align:left;border-top:1px solid #ffffff22}td:last-child{
 tr.me{background:#d8342b88;font-weight:800}
 input{font:inherit;font-size:20px;width:100%;margin-top:6px;padding:10px 12px;border-radius:12px;border:0;text-align:center}
 .screen.title .card{margin:auto auto 0}
+#pads{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto;touch-action:none}
+.pad{touch-action:none;height:clamp(76px,14vh,120px);border-radius:16px;background:#3a2a6ae6;font-size:26px;font-weight:900;border-bottom:6px solid #22163f}
+.pad:nth-child(n+3){background:#b01e2ee6;border-bottom-color:#6a1019}
+.pad small{display:block;font-size:13px;font-weight:600;opacity:.85}
+.pad.on{transform:translateY(4px);border-bottom-width:2px}
 .trophy{font-size:96px;line-height:1}
 @media(max-height:500px){h1{font-size:40px}.card{padding:14px}}
 </style>
@@ -56,6 +61,7 @@ input{font:inherit;font-size:20px;width:100%;margin-top:6px;padding:10px 12px;bo
 <canvas id="c" aria-label="The game"></canvas>
 <div id="hud" hidden><div class="chip" id="score">0</div><button id="quit">Quit</button></div>
 <div id="say" role="status" hidden></div>
+<div id="pads" hidden></div>
 <div id="screen" class="screen"></div>
 <script type="module" src="js/main.js"></script>
 <!-- Visitor counts (GoatCounter: no cookies, no personal data). It ignores file:// and localhost, so local copies and test runs aren't counted. -->

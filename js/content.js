@@ -120,6 +120,30 @@ export const LINES = {
       "Chris built the wall back himself, just to keep you out.",
     ],
   },
+  walk: {
+    play: [
+      "Left leg. Other left leg.",
+      "I've walked on the Berlin Wall. This pavement is harder.",
+      "Who put the floor so close to my face?",
+      "Slow motion. I'm doing it on purpose.",
+      "Forty metres. I've swum further for less.",
+    ],
+    cameo: [
+      ['nick', "Come on Hoff, the grill's still hot! Ish."],
+      ['nick', "I close in a minute. I will not wait."],
+      ['andy', "You've left your dignity on the bar, Hoff!"],
+      ['chris', "Mmmf. Bloody... Brussels... zzz."],
+    ],
+    fail: [
+      "Face first on the pavement. Nick filmed it.",
+      "He lost three teeth and the pint. The pint hurt more.",
+      "So close to the burger. So far from upright.",
+    ],
+    win: [
+      "He made it. Nick handed over the burger. The Hoff cried.",
+      "Forty metres, one burger, zero dignity.",
+    ],
+  },
   cross: {
     play: [
       "Why did the Hoff cross the road? Because the pub was on the other side.",
