@@ -11,7 +11,8 @@ export default {
   how: 'The Hoff is on the floor and he is hungry. Drag his hand to his mouth and hold it there to take a bite. Bites keep him awake. Every burger makes him drunker.',
   keys: 'Mouse or finger: drag. Keyboard: arrow keys.',
   medals: [1500, 3000, 4500],
-  bg: '#6b4b3a', minW: 800, align: 'center',
+  bg: '#6b4b3a', minW: 800, align: 'center', music: 'waltz',
+  wobble(s) { return Math.min(1, (this.drunk(s) - 1) * 0.45); },
 
   create(rand) {
     const ph = Array.from({ length: 8 }, () => rand() * 6.28);

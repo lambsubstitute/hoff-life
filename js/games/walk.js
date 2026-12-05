@@ -24,7 +24,7 @@ export default {
   how: "Closing time. Walk the Hoff from the pub door to Nick's burger van, 40 m away, by working his legs yourself. Step over the kerb, the bin bags, Chris, and whatever that puddle is. Touch the ground with anything but your feet and knees and it's over.",
   keys: 'Q and W swing the thighs, O and P bend the calves. On a phone, the four buttons (press several at once). Hint: Q with O, then W with P, about half a second each.',
   medals: [350, 1500, 4000],
-  bg: '#1b1530', minW: 460, align: 'bottom',
+  bg: '#1b1530', minW: 460, align: 'bottom', music: 'blues',
   pads: [['q', 'Q', 'thighs'], ['w', 'W', 'thighs'], ['o', 'O', 'calves'], ['p', 'P', 'calves']],
 
   create(rand) {

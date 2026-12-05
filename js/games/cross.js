@@ -40,7 +40,8 @@ export default {
   how: "Get the Hoff across the road and the canal to the pub, then back home, then back again. Every pint scrambles the controls a bit more: left and right swap, then worse. Andy's pouring.",
   keys: 'Phone: swipe to hop, tap to hop towards where you are going. Keyboard: arrow keys, Space to hop forward.',
   medals: [700, 2500, 5000],
-  bg: '#3d7a3a', minW: 640, H: ROWS * RH, padTop: 120, align: 'center',
+  bg: '#3d7a3a', minW: 640, H: ROWS * RH, padTop: 120, align: 'center', music: 'shanty',
+  wobble: s => Math.min(1, s.drinks * 0.18),
 
   create(rand) {
     const s = { rand, t: 0, score: 0, over: false, dead: 0, ev: [], parts: [], lives: 3, drinks: 0,

@@ -37,7 +37,7 @@ export default {
     s.t += dt;
     // The beat: a kick on every beat, generated just ahead of time.
     while (s.t >= s.nextBeat) {
-      s.ev.push({ sfx: s.beatN % 2 ? 'snare' : 'kick' });
+      s.ev.push({ sfx: s.beatN % 2 ? 'snare' : 'kick', beat: s.beatN });
       const bar = Math.floor(s.beatN / 4);
       s.nextBeat += 60 / bpmAt(bar); s.beatN++;
       if (s.beatN % 4 === 0) fillBars(s, s.bars, 1);

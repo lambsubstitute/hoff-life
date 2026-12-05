@@ -11,7 +11,7 @@ export default {
   how: "Drive B.E.E.F., a talking car that hates its job. Dodge the traffic and the cones. It gets faster. Pedestrians are worth bonus points, if you're that sort of person.",
   keys: 'Finger or mouse: hold where you want to steer. Keyboard: left and right arrows.',
   medals: [1000, 2200, 3500],
-  bg: '#3d7a3a', minW: 600, align: 'bottom',
+  bg: '#3d7a3a', minW: 600, align: 'bottom', music: 'chase',
 
   create(rand) {
     return { rand, t: 0, score: 0, over: false, dead: 0, ev: [], parts: [], blood: [],

@@ -13,7 +13,7 @@ export default {
   how: 'Tim is drowning. Again. Run to him in slow motion: tap when the marker is in the green to take a stride. Tap at the wrong time and the Hoff eats sand. Hit the gold for a bonus.',
   keys: 'Tap, click or press Space.',
   medals: [800, 1600, 2400],
-  bg: '#f2d48a', minW: 760, align: 'bottom',
+  bg: '#f2d48a', minW: 760, align: 'bottom', music: 'surf',
 
   create(rand) {
     const s = { rand, t: 0, score: 0, over: false, dead: 0, ev: [], parts: [], rescues: 0, phase: 0, lock: false, stun: 0, strideT: 0, pop: '', popT: 0 };

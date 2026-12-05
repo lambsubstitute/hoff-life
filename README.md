@@ -12,7 +12,7 @@ Six parody mini games about David Hasselhoff, for the "david hasslehof" WhatsApp
 | `js/content.js` | Group name, cameo looks, every line of dialogue, the award message |
 | `js/core.js` | Scores, medals, saving (no page code) |
 | `js/art.js` | The Hoff, cameo heads, splats |
-| `js/audio.js` | Synth sound effects and the menu tune |
+| `js/audio.js` | Synth sound effects and an original tune per game (`SONGS`); Wall of Sound plays its bass from its own beat |
 | `js/games/*.js` | One file per game: rules (`create`, `step`) and drawing (`draw`). `walksim.js` is the ragdoll physics from Legs Akimbo |
 | `js/main.js` | Screens, controls, game loop, sharing |
 

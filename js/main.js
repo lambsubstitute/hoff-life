@@ -2,7 +2,7 @@
 import { KEY, W, H, cleanSave, medalFor, qualifies, record, allGold, MEDAL_ICON, rng } from './core.js';
 import { SIGN, AWARD, LINES, HOFF_FAIL, CAMEOS, SHARE, pick } from './content.js';
 import { hoffHead, text, rect, ell } from './art.js';
-import { sfx, music, unlock, setSound } from './audio.js';
+import { sfx, music, unlock, setSound, setWobble } from './audio.js';
 import burger from './games/burger.js';
 import car from './games/car.js';
 import beach from './games/beach.js';
@@ -74,7 +74,7 @@ function brief(x) {
 }
 
 function start(x) {
-  unlock(); hide(); music(x.id === 'car' ? 'chase' : x.id === 'wall' ? null : 'menu');
+  unlock(); hide(); music(x.music ?? null);   // Wall of Sound has none: it plays its own beat
   game = x; s = x.create(rng((Date.now() ^ (Math.random() * 1e9)) >>> 0));
   mode = 'play'; failShown = false; acc = 0; sayT = 0; nextSay = 3 + Math.random() * 2;
   inp.down = false; inp.tap = false; inp.hop = null; $('hud').hidden = false; hideSay();
@@ -196,6 +196,7 @@ function frame(now) {
     }
     if (mode === 'play') {
       $('score').textContent = s.score;
+      if (game.wobble) setWobble(game.wobble(s));
       if (sayT > 0 && (sayT -= dt) <= 0) hideSay();
       if ((nextSay -= dt) <= 0) { chatter(); nextSay = 5 + Math.random() * 4; }
       if (s.over && s.dead > 1.6 && !failShown) { hideSay(); $('hud').hidden = true; showPads(null); fail(); }
